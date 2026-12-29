@@ -40,11 +40,11 @@ extern "C" {
 /* Timer tick period in ns (input period of the timer) */
 #define CTIMER_1_TICK_PERIOD 2667UL
 /* Definition of PWM period */
-#define CTIMER_1_PWM_PERIOD 93
+#define CTIMER_1_PWM_PERIOD 92
 /* Definition of channel 0 ID */
 #define CTIMER_1_PWM_0_CHANNEL kCTIMER_Match_0
 /* Definition of channel 0 duty */
-#define CTIMER_1_PWM_0_DUTY 56
+#define CTIMER_1_PWM_0_DUTY 37
 /* Definition of peripheral ID */
 #define GPIO_1_GPIO GPIO
 /* BOARD_InitPeripherals defines for FLEXCOMM7 */
@@ -66,6 +66,12 @@ extern "C" {
 #define MRT_1_CHANNEL_1_MODE kMRT_RepeatMode
 /* Definition of channel 1 timer in ticks */
 #define MRT_1_CHANNEL_1_TICKS 960000U
+/* Definition of channel 2 ID */
+#define MRT_1_CHANNEL_2 kMRT_Channel_2
+/* Definition of channel 2 mode */
+#define MRT_1_CHANNEL_2_MODE kMRT_RepeatMode
+/* Definition of channel 2 timer in ticks */
+#define MRT_1_CHANNEL_2_TICKS 9600U
 /* MRT_1 interrupt vector ID (number). */
 #define MRT_1_IRQN MRT0_IRQn
 /* MRT_1 interrupt vector priority. */
@@ -101,13 +107,14 @@ extern const usart_config_t USART_0_config;
  * Callback functions
  **********************************************************************************************************************/
 /* INT_0 callback function for the PINT_1 component */
-extern void fan_tacho_int_1(pint_pin_int_t pintr ,uint32_t pmatch_status);
+extern void fan_tacho_int_1(pint_pin_int_t pintr, uint32_t pmatch_status);
 /* INT_1 callback function for the PINT_1 component */
-extern void fan_tacho_int_2(pint_pin_int_t pintr ,uint32_t pmatch_status);
+extern void fan_tacho_int_2(pint_pin_int_t pintr, uint32_t pmatch_status);
 
 /***********************************************************************************************************************
  * Initialization functions
  **********************************************************************************************************************/
+
 void BOARD_InitPeripherals(void);
 
 /***********************************************************************************************************************

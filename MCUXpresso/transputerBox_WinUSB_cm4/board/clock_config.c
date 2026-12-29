@@ -19,11 +19,11 @@
 /* clang-format off */
 /* TEXT BELOW IS USED AS SETTING FOR TOOLS *************************************
 !!GlobalInfo
-product: Clocks v7.0
+product: Clocks v15.0
 processor: LPC54114J256
 package_id: LPC54114J256BD64
 mcu_data: ksdk2_0
-processor_version: 8.0.2
+processor_version: 13.0.1
 board: LPCXpresso54114
  * BE CAREFUL MODIFYING THIS COMMENT - IT IS YAML SETTINGS FOR TOOLS **********/
 /* clang-format on */
@@ -39,8 +39,6 @@ board: LPCXpresso54114
 /*******************************************************************************
  * Variables
  ******************************************************************************/
-/* System clock frequency. */
-extern uint32_t SystemCoreClock;
 
 /*******************************************************************************
  ************************ BOARD_InitBootClocks function ************************
@@ -99,7 +97,7 @@ void BOARD_BootClockFROHF96M(void)
     CLOCK_AttachClk(kFRO_HF_to_MAIN_CLK);                  /*!< Switch MAIN_CLK to FRO_HF */
     CLOCK_AttachClk(kFRO12M_to_FLEXCOMM0);                  /*!< Switch FLEXCOMM0 to FRO12M */
     CLOCK_AttachClk(kFRO12M_to_FLEXCOMM7);                  /*!< Switch FLEXCOMM7 to FRO12M */
-    /*< Set SystemCoreClock variable. */
+    /*!< Set SystemCoreClock variable. */
     SystemCoreClock = BOARD_BOOTCLOCKFROHF96M_CORE_CLOCK;
 #endif
 }
@@ -158,7 +156,7 @@ void BOARD_BootClockPLL150M(void)
     const pll_setup_t pllSetup = {
         .syspllctrl = SYSCON_SYSPLLCTRL_UPLIMOFF_MASK | SYSCON_SYSPLLCTRL_DIRECTO_MASK,
         .syspllndec = SYSCON_SYSPLLNDEC_NDEC(1U),
-        .syspllpdec = SYSCON_SYSPLLPDEC_PDEC(2U),
+        .syspllpdec = SYSCON_SYSPLLPDEC_PDEC(66U),
         .syspllssctrl = {0x0U,(SYSCON_SYSPLLSSCTRL1_MD(38400U) | (uint32_t)(kSS_MF_512) | (uint32_t)(kSS_MR_K0) | (uint32_t)(kSS_MC_NOC))},
         .pllRate = 150000000U,
         .flags =  PLL_SETUPFLAG_POWERUP
@@ -189,7 +187,7 @@ void BOARD_BootClockPLL150M(void)
     CLOCK_AttachClk(kFRO12M_to_FLEXCOMM7);                  /*!< Switch FLEXCOMM7 to FRO12M */
     CLOCK_AttachClk(kFRO_HF_to_USB_CLK);                  /*!< Switch USB_CLK to FRO_HF */
     SYSCON->MAINCLKSELA = ((SYSCON->MAINCLKSELA & ~SYSCON_MAINCLKSELA_SEL_MASK) | SYSCON_MAINCLKSELA_SEL(3U)); /*!< Switch MAINCLKSELA to FRO_HF even it is not used for MAINCLKSELB */
-    /*< Set SystemCoreClock variable. */
+    /*!< Set SystemCoreClock variable. */
     SystemCoreClock = BOARD_BOOTCLOCKPLL150M_CORE_CLOCK;
 #endif
 }

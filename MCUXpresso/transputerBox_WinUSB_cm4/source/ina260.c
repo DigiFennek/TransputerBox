@@ -19,10 +19,10 @@ static int16_t read_register_int16(uint8_t reg)
 
 void ina260_init(void)
 {
-	//  number of averages = 1024
-	uint16_t configuration[] = {0x6F, 0x27};
+	//  number of averages = 128, 1.1ms conversion time for U and I
+	uint8_t conf[] = {0x00, 0x68, 0x97};
 	I2C_MasterStart(I2C_BUS, I2C_ADDRESS, kI2C_Write);
-	I2C_MasterWriteBlocking(I2C_BUS, &configuration, 2, kI2C_TransferDefaultFlag);
+	I2C_MasterWriteBlocking(I2C_BUS, &conf, sizeof(conf), kI2C_TransferDefaultFlag);
 	I2C_MasterStop(I2C_BUS);
 }
 

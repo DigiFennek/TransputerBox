@@ -23,6 +23,9 @@ typedef volatile struct
 
 static core_m0_data_t core_m0_data;
 
+// core M0 is restarting and will initialize the fifos
+static volatile bool core_m0_restart;
+
 // Address of RAM, where the image for core M0 should be copied
 #define CORE1_BOOT_ADDRESS (void *)0x20010000
 
@@ -41,6 +44,11 @@ enum
 // called by lusb_BulkIN_Hdlr
 uint32_t bulk_in_callback(uint8_t *buffer, uint32_t len)
 {
+	// fifo_deq writes the tail pointer even if there is no data. Don't touch the 
+	// fifo while core M0 initializes it
+	if (core_m0_restart || fifo_count(core_m0_data.tx_fifo) == 0) {
+		return 0;
+	}
 	len = fifo_deq(core_m0_data.tx_fifo, buffer, len);
 	if (len) {
 		transputer.upload_led_10ms = TRANSPUTER_LED_TIME_10ms;
@@ -68,6 +76,8 @@ bool bulk_out_callback(uint8_t *buffer, uint32_t len)
 static void reset_transputer(bool analyse)
 {
     // reboot boot secondary core application
+	core_m0_restart = true;
+
 	MCMGR_TriggerEventForce(kMCMGR_RemoteCoreDownEvent, 0);
 	for(int i= 0; i < 1000; i++);
 	MCMGR_StartCore(kMCMGR_Core1, CORE1_BOOT_ADDRESS, (uint32_t)&core_m0_data, kMCMGR_Start_Synchronous);
@@ -84,6 +94,8 @@ static void reset_transputer(bool analyse)
 	GPIO_PinWrite(BOARD_RESET_GPIO, BOARD_RESET_PORT, BOARD_RESET_PIN, false);
 	for(int i= 0; i < 1000; i++);
 	GPIO_PinWrite(BOARD_ANALYSE_GPIO, BOARD_ANALYSE_PORT, BOARD_ANALYSE_PIN, false);
+
+	core_m0_restart = false;
 
 	transputer.error_flag = false;
 	transputer.stall_flag = false;

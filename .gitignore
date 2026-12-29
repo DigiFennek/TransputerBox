@@ -1,0 +1,18 @@
+/Visual Studio/Debug
+/Visual Studio/.vs
+/Visual Studio/SDL-1.2.15/VisualC/SDL/Debug
+/Visual Studio/SDL-1.2.15/VisualC/SDL/SDL.vcxproj.user
+/Visual Studio/SDL-1.2.15/VisualC/SDLmain/Debug
+/Visual Studio/SDL-1.2.15/VisualC/SDLmain/SDLmain.vcxproj.user
+/Visual Studio/dosbox-0.74-2/visualc_net/Debug
+/Visual Studio/dosbox-0.74-2/visualc_net/dosbox.vcxproj.user
+/Visual Studio/transputer/Debug
+/Visual Studio/transputer/transputer.vcxproj.user
+
+/MCUXpresso/.mcuxpressoide_packages_support
+/MCUXpresso/AzureRTOS_TAD_logs
+/MCUXpresso/FreeRTOS_TAD_logs
+/MCUXpresso/ZephyrRTOS_TAD_logs
+/MCUXpresso/*/.*
+/MCUXpresso/*/*Debug.launch
+/MCUXpresso/.metadata

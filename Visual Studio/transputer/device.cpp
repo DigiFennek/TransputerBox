@@ -1,4 +1,5 @@
 #include "device.h"
+#include "usb.h"
 #include <cfgmgr32.h>
 #include <strsafe.h>
 
@@ -57,6 +58,7 @@ Return value:
         return hr;
     }
 
+    usbLog("box found, CreateFile ...");
     DeviceData->DeviceHandle = CreateFile(DeviceData->DevicePath,
                                           GENERIC_WRITE | GENERIC_READ,
                                           FILE_SHARE_WRITE | FILE_SHARE_READ,
@@ -68,15 +70,18 @@ Return value:
     if (INVALID_HANDLE_VALUE == DeviceData->DeviceHandle) {
 
         hr = HRESULT_FROM_WIN32(GetLastError());
+        usbLog("CreateFile failed");
         return hr;
     }
 
+    usbLog("WinUsb_Initialize ...");
     bResult = WinUsb_Initialize(DeviceData->DeviceHandle,
                                 &DeviceData->WinusbHandle);
 
     if (FALSE == bResult) {
 
         hr = HRESULT_FROM_WIN32(GetLastError());
+        usbLog("WinUsb_Initialize failed");
         CloseHandle(DeviceData->DeviceHandle);
         return hr;
     }
@@ -115,7 +120,9 @@ Return value:
         return;
     }
 
+    usbLog("WinUsb_Free ...");
     WinUsb_Free(DeviceData->WinusbHandle);
+    usbLog("CloseHandle ...");
     CloseHandle(DeviceData->DeviceHandle);
     DeviceData->HandlesOpen = FALSE;
 

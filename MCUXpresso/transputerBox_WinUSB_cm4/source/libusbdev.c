@@ -79,6 +79,8 @@ LUSB_CTRL_T g_lusb;
 
 #define BULK_IN_BUSY_TIMEOUT_1MS 10000
 
+static volatile bool pollBulkIn;
+
 /*****************************************************************************
  * Public types/enumerations/variables
  ****************************************************************************/
@@ -315,6 +317,22 @@ void USB0_IRQHandler(void)
     USBD_API->hw->EnableEvent(hUsb, 0, USB_EVT_SOF, 1);
 #endif
     USBD_API->hw->ISR(hUsb);
+
+    /* requested by libusbdev_PollBulkIn: same as in USB_SOF_Event_internal */
+    if (pollBulkIn) {
+    	pollBulkIn = false;
+    	if (g_lusb.BulkInBusyTimer == 0 && libusbdev_Connected()) {
+    		lusb_BulkIN_Hdlr(hUsb, NULL, USB_EVT_IN);
+    	}
+    }
+}
+
+/* Send pending bulk data now instead of waiting for the next SOF (1ms).
+   All endpoint accesses stay in the USB interrupt. */
+void libusbdev_PollBulkIn(void)
+{
+	pollBulkIn = true;
+	NVIC_SetPendingIRQ(USB0_IRQn);
 }
 
 /* Initialize USB interface. */

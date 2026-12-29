@@ -57,6 +57,12 @@ extern ErrorCode_t libusbdev_init(void);
 extern bool libusbdev_Connected(void);
 
 extern ErrorCode_t libusbdev_SendInterrupt(uint32_t status);
+
+/**
+ * @brief	Request a check for pending bulk data. The work is done by USB0_IRQHandler.
+ */
+extern void libusbdev_PollBulkIn(void);
+
 extern ErrorCode_t libusbdev_ReadInterrupt(uint32_t *status);
 
 /**

@@ -3,6 +3,7 @@
 #include "libusbdev.h"
 #include "transputer.h"
 #include "peripherals.h"
+#include "math.h"
 
 // private
 static uint8_t display_new[8];
@@ -31,9 +32,16 @@ static uint8_t display_mode;
 #define GLYPH_UP			4
 #define GLYPH_DOWN			5
 #define GLYPH_UP_DOWN		6
-#define GLYPH_COUNT         7
+#define GLYPH_BAR_0  		7
+#define GLYPH_BAR_1  		8
+#define GLYPH_BAR_2  		9
+#define GLYPH_BAR_3  		10
+#define GLYPH_BAR_4  		11
+#define GLYPH_BAR_5  		12
+#define GLYPH_COUNT         13
 
 enum {
+	display_mode_bargraph,
 	display_mode_current,
 	display_mode_voltage,
 	display_mode_wattage
@@ -47,6 +55,12 @@ uint8_t glyph_table[GLYPH_COUNT][7] = {
 	{0x04, 0x0E, 0x15, 0x04, 0x04, 0x04, 0x00}, // GLYPH_UP
 	{0x00, 0x04, 0x04, 0x04, 0x15, 0x0E, 0x04}, // GLYPH_DOWN
 	{0x04, 0x0E, 0x15, 0x04, 0x15, 0x0E, 0x04}, // GLYPH_UP_DOWN
+	{0x1F, 0x00, 0x00, 0x00, 0x00, 0x00, 0x1F}, // GLYPH_BAR_0
+	{0x1F, 0x00, 0x10, 0x10, 0x10, 0x00, 0x1F}, // GLYPH_BAR_1
+	{0x1F, 0x00, 0x18, 0x18, 0x18, 0x00, 0x1F}, // GLYPH_BAR_2
+	{0x1F, 0x00, 0x1C, 0x1C, 0x1C, 0x00, 0x1F}, // GLYPH_BAR_3
+	{0x1F, 0x00, 0x1E, 0x1E, 0x1E, 0x00, 0x1F}, // GLYPH_BAR_4
+	{0x1F, 0x00, 0x1F, 0x1F, 0x1F, 0x00, 0x1F}, // GLYPH_BAR_5
 };
 
 static void write_port(uint8_t port, uint8_t byte)
@@ -67,7 +81,7 @@ static void write_reg(uint8_t reg, uint8_t data)
 
 static void write_char(uint8_t pos, uint8_t ch)
 {
-	if (ch <= GLYPH_COUNT) {
+	if (ch < GLYPH_COUNT) {
 		write_reg(0x00, ch);
 		write_reg(0x08, glyph_table[ch][0]);
 		write_reg(0x09, glyph_table[ch][1]);
@@ -104,6 +118,15 @@ static void write_text (char *text)
 	}
 }
 
+static void display_bar_graph(uint8_t pos, uint8_t width, uint16_t value)
+{
+	for (int i = 0; i < width; i++) {
+		uint8_t level = (value > 5) ? 5 : value;
+		display_new[pos + i] = GLYPH_BAR_0 + level;
+		value -= level;
+	}
+}
+
 static void display_value_unit(uint16_t value, char unit)
 {
 	if (value >= 10000) {
@@ -122,6 +145,10 @@ static void write_status(void)
 {
 	if (power.state > power_state_off) {
 		switch(display_mode) {
+		case display_mode_bargraph:
+			// 10A -> 25 bars
+			display_bar_graph(0, 5, floorf(power.current_mA / 10000.0f * 25.0f));
+			break;
 		case display_mode_current:
 			display_value_unit(power.current_mA, 'A');
 			break;
@@ -173,6 +200,9 @@ static void write_status(void)
 void display_next(void)
 {
 	switch(display_mode) {
+	case display_mode_bargraph:
+		display_mode = display_mode_current;
+		break;
 	case display_mode_current:
 		display_mode = display_mode_voltage;
 		break;
@@ -180,7 +210,7 @@ void display_next(void)
 		display_mode = display_mode_wattage;
 		break;
 	case display_mode_wattage:
-		display_mode = display_mode_current;
+		display_mode = display_mode_bargraph;
 		break;
 	}
 }

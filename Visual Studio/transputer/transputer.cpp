@@ -19,6 +19,7 @@
 #include "dosbox.h"
 #include "shell.h"
 #include "setup.h"
+#include "timer.h"
 #include "fifo.h"
 #include "usb.h"
 
@@ -32,7 +33,10 @@ static fifo_t rx_fifo;
 static fifo_t tx_fifo;
 
 static bool error_flag = false;
-static bool stop_flag = false;
+static volatile bool stop_flag = false;
+
+// set until the transputer usb interface has confirmed the reset
+static volatile bool reset_flag = false;
 
 static uint32_t usb_intr_status;
 static uint32_t link_speed;
@@ -58,6 +62,11 @@ static void handleUsbIntrIn(Bitu byte_count, Bit8u* buffer)
 			}
 		}
 		else {
+			if (reset_flag) {
+				// remove old data that has slipped in while the fifo was flushed
+				fifo_flush(&rx_fifo);
+				reset_flag = false;
+			}
 			if (stop_flag) {
 				stop_flag = false;
 				LOG_MSG("TRANSPUTER: stop_flag = false");
@@ -83,9 +92,15 @@ static DWORD usbCallback(UCHAR PipeID, DWORD byte_count, UCHAR* buffer)
 {
 	switch (PipeID) {
 	case PIPE_ID_BULK_IN:
-		if (fifo_enq(&rx_fifo, (uint8_t*)buffer, byte_count) < byte_count) {
-			LOG_MSG("TRANSPUTER: %s: input not ready!", __func__);
+		if (reset_flag) {
+			// drop old data that was sent before the reset
+			break;
 		}
+		if ((DWORD)fifo_space(&rx_fifo) < byte_count) {
+			// not accepted, will be called again with the same data
+			return 0;
+		}
+		fifo_enq(&rx_fifo, (uint8_t*)buffer, byte_count);
 		break;
 	case PIPE_ID_INTR_IN:
 		handleUsbIntrIn(byte_count, buffer);
@@ -124,6 +139,13 @@ static void resetTransputer(bool analyse)
 		}
 	}
 
+	// will be cleared by the transputer usb interface
+	stop_flag = true;
+	reset_flag = true;
+
+	fifo_flush(&rx_fifo);
+	fifo_flush(&tx_fifo);
+
 	if (analyse) {
 		usb_intr_status = usb_intr_analyse | link_speed;
 		usbSignalPipe(PIPE_ID_INTR_OUT);
@@ -132,12 +154,6 @@ static void resetTransputer(bool analyse)
 		usb_intr_status = usb_intr_reset | link_speed;
 		usbSignalPipe(PIPE_ID_INTR_OUT);
 	}
-
-	fifo_flush(&rx_fifo);
-	fifo_flush(&tx_fifo);
-
-	// will be cleared by the transputer usb interface
-	stop_flag = true;
 }
 
 static bool driverCallback(UCHAR Opcode)
@@ -160,6 +176,18 @@ static bool driverCallback(UCHAR Opcode)
 	return false;
 }
 
+void GFX_SetTitle(Bit32s cycles, Bits frameskip, bool paused);
+
+// show in the window title if the TransputerBox is plugged in or not
+static void updateTitle(void)
+{
+	if (usbPoll()) {
+		usbLog("set title, connected = %d ...", usbIsConnected());
+		GFX_SetTitle(-1, -1, false);
+		usbLog("set title done");
+	}
+}
+
 class Transputer :public Module_base
 {
 private:
@@ -176,10 +204,12 @@ public:
 		virtual_iusb008 = new virtual_IUSB008(&rx_fifo, &tx_fifo, driverCallback);
 
 		usbInit(usbCallback);
+		TIMER_AddTickHandler(updateTitle);
 	}
 
 	~Transputer()
 	{
+		TIMER_DelTickHandler(updateTitle);
 		usbDisconnect();
 
 		delete virtual_iusb004;

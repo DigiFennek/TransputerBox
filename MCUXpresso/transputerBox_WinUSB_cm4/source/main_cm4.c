@@ -49,6 +49,9 @@
 
 #define CHECK_TIMER(timer) {if(timer) timer--;}
 
+// interval to look for new data from the transputer
+#define BULK_IN_POLL_us 100
+
 /*******************************************************************************
  * Prototypes
  ******************************************************************************/
@@ -81,6 +84,13 @@ void MRT_1_IRQHANDLER(void)
 		CHECK_TIMER(transputer.download_led_10ms);
 		CHECK_TIMER(transputer.reset_led_10ms);
 		CHECK_TIMER(transputer.analyse_led_10ms);
+	}
+
+	// 100us timer
+	if (MRT_GetStatusFlags(MRT_1_PERIPHERAL, kMRT_Channel_2) & kMRT_TimerInterruptFlag)
+	{
+		MRT_ClearStatusFlags(MRT_1_PERIPHERAL, kMRT_Channel_2, kMRT_TimerInterruptFlag);
+		libusbdev_PollBulkIn();
 	}
 }
 

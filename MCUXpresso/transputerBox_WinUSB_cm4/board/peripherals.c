@@ -6,11 +6,11 @@
 /* clang-format off */
 /* TEXT BELOW IS USED AS SETTING FOR TOOLS *************************************
 !!GlobalInfo
-product: Peripherals v8.0
+product: Peripherals v15.0
 processor: LPC54114J256
 package_id: LPC54114J256BD64
 mcu_data: ksdk2_0
-processor_version: 8.0.2
+processor_version: 13.0.1
 board: LPCXpresso54114
 functionalGroups:
 - name: BOARD_InitPeripherals
@@ -26,6 +26,22 @@ component:
 - global_system_definitions:
   - user_definitions: ''
   - user_includes: ''
+ * BE CAREFUL MODIFYING THIS COMMENT - IT IS YAML SETTINGS FOR TOOLS **********/
+
+/* TEXT BELOW IS USED AS SETTING FOR TOOLS *************************************
+component:
+- type: 'uart_cmsis_common'
+- type_id: 'uart_cmsis_common_9cb8e302497aa696fdbb5a4fd622c2a8'
+- global_USART_CMSIS_common:
+  - quick_selection: 'default'
+ * BE CAREFUL MODIFYING THIS COMMENT - IT IS YAML SETTINGS FOR TOOLS **********/
+
+/* TEXT BELOW IS USED AS SETTING FOR TOOLS *************************************
+component:
+- type: 'gpio_adapter_common'
+- type_id: 'gpio_adapter_common_57579b9ac814fe26bf95df0a384c36b6'
+- global_gpio_adapter_common:
+  - quick_selection: 'default'
  * BE CAREFUL MODIFYING THIS COMMENT - IT IS YAML SETTINGS FOR TOOLS **********/
 /* clang-format on */
 
@@ -62,7 +78,6 @@ instance:
     - interruptCallbackConfig:
       - interrupt:
         - IRQn: 'CTIMER0_IRQn'
-        - enable_interrrupt: 'enabled'
         - enable_priority: 'false'
         - priority: '0'
       - callback: 'kCTIMER_NoCallback'
@@ -112,7 +127,6 @@ instance:
     - interruptCallbackConfig:
       - interrupt:
         - IRQn: 'CTIMER0_IRQn'
-        - enable_interrrupt: 'enabled'
         - enable_priority: 'false'
         - priority: '0'
       - callback: 'kCTIMER_NoCallback'
@@ -223,6 +237,13 @@ instance:
         - timerValueStr: '10ms'
         - startTimer: 'true'
         - enableInterruptRequest: 'true'
+      - 2:
+        - mrtChannelPrefixID: 'Channel_2'
+        - channelNumber: 'kMRT_Channel_2'
+        - timerMode: 'kMRT_RepeatMode'
+        - timerValueStr: '100us'
+        - startTimer: 'true'
+        - enableInterruptRequest: 'true'
     - interruptVector:
       - enableInterrupt: 'true'
       - interrupt:
@@ -244,10 +265,14 @@ static void MRT_1_init(void) {
   MRT_SetupChannelMode(MRT_1_PERIPHERAL, MRT_1_CHANNEL_0, MRT_1_CHANNEL_0_MODE);
   /* MRT channel 1 of MRT0 peripheral initialization */
   MRT_SetupChannelMode(MRT_1_PERIPHERAL, MRT_1_CHANNEL_1, MRT_1_CHANNEL_1_MODE);
+  /* MRT channel 2 of MRT0 peripheral initialization */
+  MRT_SetupChannelMode(MRT_1_PERIPHERAL, MRT_1_CHANNEL_2, MRT_1_CHANNEL_2_MODE);
   /* MRT channel 0 interrupt of MRT0 peripheral initialization */
   MRT_EnableInterrupts(MRT_1_PERIPHERAL, MRT_1_CHANNEL_0, kMRT_TimerInterruptEnable);
   /* MRT channel 1 interrupt of MRT0 peripheral initialization */
   MRT_EnableInterrupts(MRT_1_PERIPHERAL, MRT_1_CHANNEL_1, kMRT_TimerInterruptEnable);
+  /* MRT channel 2 interrupt of MRT0 peripheral initialization */
+  MRT_EnableInterrupts(MRT_1_PERIPHERAL, MRT_1_CHANNEL_2, kMRT_TimerInterruptEnable);
   /* Interrupt vector MRT0_IRQn priority settings in the NVIC. */
   NVIC_SetPriority(MRT_1_IRQN, MRT_1_IRQ_PRIORITY);
   /* Enable interrupt MRT0_IRQn request in the NVIC. */
@@ -256,6 +281,8 @@ static void MRT_1_init(void) {
   MRT_StartTimer(MRT_1_PERIPHERAL, MRT_1_CHANNEL_0, MRT_1_CHANNEL_0_TICKS);
   /* MRT channel 1 start of MRT0 peripheral initialization */
   MRT_StartTimer(MRT_1_PERIPHERAL, MRT_1_CHANNEL_1, MRT_1_CHANNEL_1_TICKS);
+  /* MRT channel 2 start of MRT0 peripheral initialization */
+  MRT_StartTimer(MRT_1_PERIPHERAL, MRT_1_CHANNEL_2, MRT_1_CHANNEL_2_TICKS);
 }
 
 /***********************************************************************************************************************
@@ -282,7 +309,6 @@ instance:
         - enable_callback: 'true'
         - interrupt:
           - IRQn: 'PIN_INT0_IRQn'
-          - enable_interrrupt: 'enabled'
           - enable_priority: 'false'
           - priority: '5'
       - 1:
@@ -293,7 +319,6 @@ instance:
         - enable_callback: 'true'
         - interrupt:
           - IRQn: 'PIN_INT1_IRQn'
-          - enable_interrrupt: 'enabled'
           - enable_priority: 'false'
           - priority: '0'
  * BE CAREFUL MODIFYING THIS COMMENT - IT IS YAML SETTINGS FOR TOOLS **********/
@@ -329,7 +354,7 @@ instance:
   - usartConfig_t:
     - usartConfig:
       - clockSource: 'FXCOMFunctionClock'
-      - clockSourceFreq: 'BOARD_BootClockPLL150M'
+      - clockSourceFreq: 'ClocksTool_DefaultInit'
       - baudRate_Bps: '115200'
       - syncMode: 'kUSART_SyncModeDisabled'
       - parityMode: 'kUSART_ParityDisabled'
@@ -365,6 +390,33 @@ static void USART_0_init(void) {
   RESET_PeripheralReset(kFC0_RST_SHIFT_RSTn);
   USART_Init(USART_0_PERIPHERAL, &USART_0_config, USART_0_CLOCK_SOURCE);
 }
+
+/***********************************************************************************************************************
+ * NVIC initialization code
+ **********************************************************************************************************************/
+/* clang-format off */
+/* TEXT BELOW IS USED AS SETTING FOR TOOLS *************************************
+instance:
+- name: 'NVIC'
+- type: 'nvic'
+- mode: 'general'
+- custom_name_enabled: 'false'
+- type_id: 'nvic_57b5eef3774cc60acaede6f5b8bddc67'
+- functional_group: 'BOARD_InitPeripherals'
+- peripheral: 'NVIC'
+- config_sets:
+  - nvic:
+    - interrupt_table:
+      - 0: []
+      - 1: []
+      - 2: []
+    - interrupts: []
+ * BE CAREFUL MODIFYING THIS COMMENT - IT IS YAML SETTINGS FOR TOOLS **********/
+/* clang-format on */
+
+/* Empty initialization function (commented out)
+static void NVIC_init(void) {
+} */
 
 /***********************************************************************************************************************
  * Initialization functions

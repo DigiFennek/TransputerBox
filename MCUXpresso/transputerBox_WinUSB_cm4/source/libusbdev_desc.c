@@ -115,7 +115,7 @@ ALIGNED(4) uint8_t USB_FsConfigDescriptor[] = {
 	LUSB_INTR_IN_EP,				/* bEndpointAddress */
 	USB_ENDPOINT_TYPE_INTERRUPT,	/* bmAttributes */
 	WBVAL(sizeof(uint32_t)),		/* wMaxPacketSize */
-	0x8,							/* bInterval: 8 ms */
+	0x1,							/* bInterval: 1 ms, the stop flag must reach the host quickly */
 	/* Terminator */
 	0								/* bLength */
 };
