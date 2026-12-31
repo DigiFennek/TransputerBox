@@ -34,14 +34,17 @@ fifo_int_t fifo_enq(fifo_t* fifo, uint8_t* buffer, fifo_int_t byte_count)
 	else {
 		memcpy(fifo->head_p, buffer, byte_count);
 	}
+	FIFO_BARRIER_SHARED(); // data before head_p
 	fifo->head_p = next_p(fifo, fifo->head_p, byte_count);
+	fifo->next_p = next_p(fifo, fifo->head_p, 1);
 	return byte_count;
 }
 
 fifo_int_t fifo_deq(fifo_t * fifo, uint8_t *buffer, fifo_int_t byte_count)
 {
 	fifo_int_t count = fifo_count(fifo);
-	if (byte_count > count) {
+	FIFO_BARRIER_SHARED(); // head_p before data
+	 if (byte_count > count) {
 		byte_count = count;
 	}
 	if ((fifo->tail_p + byte_count) > fifo->end_p) {
@@ -53,6 +56,7 @@ fifo_int_t fifo_deq(fifo_t * fifo, uint8_t *buffer, fifo_int_t byte_count)
 	else {
 		memcpy(buffer, fifo->tail_p, byte_count);
 	}
+	FIFO_BARRIER_SHARED(); // finish reading before freeing the space
 	fifo->tail_p = next_p(fifo, fifo->tail_p, byte_count);
 	return byte_count;
 }
