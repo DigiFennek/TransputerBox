@@ -31,8 +31,9 @@
 	__NOP(); \
 	__NOP(); \
 	__NOP(); \
-	data = *mpin_reg >> C012_D07_SHIFT; \
-	gpio_reg->B[C012_PORT][C012_PIN_NOTCS] = 1;
+	uint32_t value = *mpin_reg; \
+	gpio_reg->B[C012_PORT][C012_PIN_NOTCS] = 1; \
+	data = value >> C012_D07_SHIFT;
 
 #define C012_WRITE_MODE() \
 	gpio_reg->DIRSET[C012_PORT] = C012_D07_MASK; \
@@ -86,13 +87,14 @@ void c012_power_off(void)
 	GPIO->MPIN[C012_PORT] = 0;
 }
 
-__attribute__((optimize("O0")))
+__attribute__((optimize("O2")))
 void c012_run(fifo_t *rx_fifo, fifo_t *tx_fifo)
 {
-	register volatile GPIO_Type *gpio_reg asm ("r0") = GPIO;
-	register volatile uint32_t *mpin_reg asm ("r1") = &GPIO->MPIN[C012_PORT];
-	register volatile fifo_t *rx_fifo_reg asm ("r2") = rx_fifo;
-	register volatile fifo_t *tx_fifo_reg asm ("r3") = tx_fifo;
+	GPIO_Type *const gpio_reg = GPIO;
+
+	volatile uint32_t *const mpin_reg = &GPIO->MPIN[C012_PORT];
+	volatile fifo_t *const rx_fifo_reg = rx_fifo;
+	volatile fifo_t *const tx_fifo_reg = tx_fifo;
 
 	while (1) {
     	if (FIFO_DEQ_READY(rx_fifo_reg)) {

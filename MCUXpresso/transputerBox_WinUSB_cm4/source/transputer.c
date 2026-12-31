@@ -73,8 +73,21 @@ bool bulk_out_callback(uint8_t *buffer, uint32_t len)
 	return true;
 }
 
+// waits at least so long. The loop is volatile, else the compiler may remove it
+static void wait_us(uint32_t us)
+{
+	for (volatile uint32_t i = us * (SystemCoreClock / 1000000 + 1) / 4; i > 0; i--);
+}
+
 static void reset_transputer(bool analyse)
 {
+	if (analyse) {
+		// The transputers halt within three time slices. The data sheet of the T805 wants at least
+		// 3 ms between analyse and reset (TAHRH). Analyse stays on until the reset is over
+		GPIO_PinWrite(BOARD_ANALYSE_GPIO, BOARD_ANALYSE_PORT, BOARD_ANALYSE_PIN, true);
+		wait_us(5000);
+	}
+
     // reboot boot secondary core application
 	core_m0_restart = true;
 
@@ -84,15 +97,13 @@ static void reset_transputer(bool analyse)
 	for(int i= 0; i < 1000; i++);
 
 	GPIO_PinWrite(BOARD_RESET_GPIO, BOARD_RESET_PORT, BOARD_RESET_PIN, false);
-	for(int i= 0; i < 1000; i++);
-	GPIO_PinWrite(BOARD_ANALYSE_GPIO, BOARD_ANALYSE_PORT, BOARD_ANALYSE_PIN, false);
-	for(int i= 0; i < 1000; i++);
+	wait_us(50);
 	GPIO_PinWrite(BOARD_ANALYSE_GPIO, BOARD_ANALYSE_PORT, BOARD_ANALYSE_PIN, analyse);
-	for(int i= 0; i < 1000; i++);
+	wait_us(50);
 	GPIO_PinWrite(BOARD_RESET_GPIO, BOARD_RESET_PORT, BOARD_RESET_PIN, true);
-	for(int i= 0; i < 1000; i++);
+	wait_us(50);
 	GPIO_PinWrite(BOARD_RESET_GPIO, BOARD_RESET_PORT, BOARD_RESET_PIN, false);
-	for(int i= 0; i < 1000; i++);
+	wait_us(50);
 	GPIO_PinWrite(BOARD_ANALYSE_GPIO, BOARD_ANALYSE_PORT, BOARD_ANALYSE_PIN, false);
 
 	core_m0_restart = false;
