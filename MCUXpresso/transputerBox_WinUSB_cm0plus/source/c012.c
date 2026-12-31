@@ -14,6 +14,9 @@
 #define C012_D07_SHIFT 		7
 #define C012_D07_MASK		(0xFF << C012_D07_SHIFT)
 
+#define DEBUG_PORT          0
+#define DEBUG_PIN          21
+
 #define C012_INPUT_READY() \
 	gpio_reg->B[C012_PORT][C012_PIN_INPUT_INT]
 
@@ -43,7 +46,17 @@
 #define C012_WRITE_DATA(data) \
 	*mpin_reg = (uint32_t)data << C012_D07_SHIFT; \
 	gpio_reg->B[C012_PORT][C012_PIN_NOTCS] = 0; \
+	__NOP(); \
+	__NOP(); \
+	__NOP(); \
+	__NOP(); \
 	gpio_reg->B[C012_PORT][C012_PIN_NOTCS] = 1; \
+
+#define DEBUG_PIN_1() \
+	gpio_reg->B[DEBUG_PORT][DEBUG_PIN] = 1;
+
+#define DEBUG_PIN_0() \
+	gpio_reg->B[DEBUG_PORT][DEBUG_PIN] = 0;
 
 void c012_reset(void)
 {
