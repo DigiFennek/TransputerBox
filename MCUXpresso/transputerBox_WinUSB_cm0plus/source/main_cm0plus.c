@@ -29,11 +29,11 @@ static core_m0_data_t *core_m0_data;
 
 #include <cr_section_macros.h>
 
-__NOINIT (RamX_32) static uint8_t rx_fifo_buffer[24576];
-__NOINIT (RamX_32) static uint8_t tx_fifo_buffer[6144];
+__NOINIT (SRAM2) static uint8_t rx_fifo_buffer[24576];
+__NOINIT (SRAM2) static uint8_t tx_fifo_buffer[6144];
 
-__NOINIT (RamX_32) static fifo_t rx_fifo;
-__NOINIT (RamX_32) static fifo_t tx_fifo;
+__NOINIT (SRAM2) static fifo_t rx_fifo;
+__NOINIT (SRAM2) static fifo_t tx_fifo;
 
 /*******************************************************************************
  * Prototypes

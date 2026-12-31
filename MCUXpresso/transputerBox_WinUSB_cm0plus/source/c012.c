@@ -87,7 +87,9 @@ void c012_power_off(void)
 	GPIO->MPIN[C012_PORT] = 0;
 }
 
-__attribute__((optimize("O2")))
+#include "cr_section_macros.h"
+
+__RAMFUNC(RAM) __attribute__((optimize("O2")))
 void c012_run(fifo_t *rx_fifo, fifo_t *tx_fifo)
 {
 	GPIO_Type *const gpio_reg = GPIO;

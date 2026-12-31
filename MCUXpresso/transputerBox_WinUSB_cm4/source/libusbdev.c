@@ -336,7 +336,7 @@ void libusbdev_PollBulkIn(void)
 }
 
 /* Initialize USB interface. */
-int libusbdev_init(void)
+ErrorCode_t libusbdev_init(void)
 {
 	USBD_API_INIT_PARAM_T usb_param;
 	USB_CORE_DESCS_T desc;
