@@ -24,9 +24,11 @@
 	gpio_reg->B[C012_PORT][C012_PIN_OUTPUT_INT]
 
 #define C012_READ_MODE() \
-	gpio_reg->DIRCLR[C012_PORT] = C012_D07_MASK; \
-	gpio_reg->B[C012_PORT][C012_PIN_RS0] = 0; \
-	gpio_reg->B[C012_PORT][C012_PIN_RNOTW] = 1;
+	if (gpio_reg->B[C012_PORT][C012_PIN_RNOTW] == 0) { \
+		gpio_reg->DIRCLR[C012_PORT] = C012_D07_MASK; \
+		gpio_reg->B[C012_PORT][C012_PIN_RS0] = 0; \
+		gpio_reg->B[C012_PORT][C012_PIN_RNOTW] = 1; \
+	}
 
 #define C012_READ_DATA(data) \
 	gpio_reg->B[C012_PORT][C012_PIN_NOTCS] = 0; \
@@ -39,9 +41,11 @@
 	data = value >> C012_D07_SHIFT;
 
 #define C012_WRITE_MODE() \
-	gpio_reg->DIRSET[C012_PORT] = C012_D07_MASK; \
-	gpio_reg->B[C012_PORT][C012_PIN_RS0] = 1; \
-	gpio_reg->B[C012_PORT][C012_PIN_RNOTW] = 0;
+	if (gpio_reg->B[C012_PORT][C012_PIN_RNOTW] == 1) { \
+		gpio_reg->DIRSET[C012_PORT] = C012_D07_MASK; \
+		gpio_reg->B[C012_PORT][C012_PIN_RS0] = 1; \
+		gpio_reg->B[C012_PORT][C012_PIN_RNOTW] = 0; \
+	}
 
 #define C012_WRITE_DATA(data) \
 	*mpin_reg = (uint32_t)data << C012_D07_SHIFT; \
@@ -112,34 +116,19 @@ void c012_run(fifo_t *rx_fifo, fifo_t *tx_fifo)
 	volatile fifo_t *const tx_fifo_reg = tx_fifo;
 
 	while (1) {
-    	if (FIFO_DEQ_READY(rx_fifo_reg)) {
-        	// fast write slow read loop
-        	C012_WRITE_MODE();
-        	do {
-       			if (C012_OUTPUT_READY()) {
-           			C012_WRITE_DATA(*rx_fifo_reg->tail_p);
-           			FIFO_DEQ_BYTE(rx_fifo_reg);
-           		}
-       	    	if (C012_INPUT_READY()) {
-       	    		if (FIFO_ENQ_READY(tx_fifo_reg)) {
-       	    	    	C012_READ_MODE();
-       	        		C012_READ_DATA(*tx_fifo_reg->head_p);
-       	        		FIFO_ENQ_BYTE(tx_fifo_reg);
-       	        		C012_WRITE_MODE();
-       	        	}
-       	    	}
-        	} while (FIFO_DEQ_READY(rx_fifo_reg));
-    	} else {
-	    	// fast read loop
-    		C012_READ_MODE();
-    		do {
-    	    	if (C012_INPUT_READY()) {
-    	    		if (FIFO_ENQ_READY(tx_fifo_reg)) {
-    	        		C012_READ_DATA(*tx_fifo_reg->head_p);
-    	        		FIFO_ENQ_BYTE(tx_fifo_reg);
-    	        	}
-    	    	}
-    		} while (!FIFO_DEQ_READY(rx_fifo_reg));
+		if (FIFO_ENQ_READY(tx_fifo_reg)) {
+			if (C012_INPUT_READY()) {
+				C012_READ_MODE();
+				C012_READ_DATA(*tx_fifo_reg->head_p);
+				FIFO_ENQ_BYTE(tx_fifo_reg);
+			}
+		}
+		if (FIFO_DEQ_READY(rx_fifo_reg)) {
+			if (C012_OUTPUT_READY()) {
+				C012_WRITE_MODE();
+				C012_WRITE_DATA(*rx_fifo_reg->tail_p);
+				FIFO_DEQ_BYTE(rx_fifo_reg);
+			}
     	}
     }
 }
