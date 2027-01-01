@@ -24,7 +24,8 @@
 	gpio_reg->B[C012_PORT][C012_PIN_OUTPUT_INT]
 
 #define C012_READ_MODE() \
-	if (gpio_reg->B[C012_PORT][C012_PIN_RNOTW] == 0) { \
+	if (r_not_w != 1) { \
+		r_not_w = 1; \
 		gpio_reg->DIRCLR[C012_PORT] = C012_D07_MASK; \
 		gpio_reg->B[C012_PORT][C012_PIN_RS0] = 0; \
 		gpio_reg->B[C012_PORT][C012_PIN_RNOTW] = 1; \
@@ -41,7 +42,8 @@
 	data = value >> C012_D07_SHIFT;
 
 #define C012_WRITE_MODE() \
-	if (gpio_reg->B[C012_PORT][C012_PIN_RNOTW] == 1) { \
+	if (r_not_w != 0) { \
+		r_not_w = 0; \
 		gpio_reg->DIRSET[C012_PORT] = C012_D07_MASK; \
 		gpio_reg->B[C012_PORT][C012_PIN_RS0] = 1; \
 		gpio_reg->B[C012_PORT][C012_PIN_RNOTW] = 0; \
@@ -106,7 +108,7 @@ void c012_power_off(void)
 
 #include "cr_section_macros.h"
 
-__RAMFUNC(RAM) __attribute__((optimize("O2")))
+__RAMFUNC(RAM) __attribute__((optimize("O2"), noreturn))
 void c012_run(fifo_t *rx_fifo, fifo_t *tx_fifo)
 {
 	GPIO_Type *const gpio_reg = GPIO;
@@ -114,6 +116,8 @@ void c012_run(fifo_t *rx_fifo, fifo_t *tx_fifo)
 	volatile uint32_t *const mpin_reg = &GPIO->MPIN[C012_PORT];
 	volatile fifo_t *const rx_fifo_reg = rx_fifo;
 	volatile fifo_t *const tx_fifo_reg = tx_fifo;
+
+	int32_t r_not_w = -1;
 
 	while (1) {
 		if (FIFO_ENQ_READY(tx_fifo_reg)) {
